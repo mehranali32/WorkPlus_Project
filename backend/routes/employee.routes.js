@@ -24,7 +24,6 @@ router.use(protect, restrictTo("admin")); // every route here is admin-only
 router.get("/", listEmployees);
 router.post("/invite", validate(inviteEmployeeSchema), inviteEmployee);
 router.post("/:id/resend-invite", resendInvite);
-router.route("/:id").get(getEmployee).put(validate(updateEmployeeSchema), updateEmployee);
 router.patch("/:id/status", validate(statusSchema), setEmployeeStatus);
 router.patch("/:id/password", validate(resetPasswordSchema), resetEmployeePassword);
 router

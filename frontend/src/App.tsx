@@ -12,9 +12,9 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import AcceptInvite from "./pages/AcceptInvite";
 
-// Profile page (shared by admins and employees)
+// Shared by admins and employees
 import Profile from "./pages/Profile";
-
+import Payslip from "./pages/Payslip";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -26,6 +26,7 @@ import DisplayCode from "./pages/admin/DisplayCode";
 import Attendance from "./pages/admin/Attendance";
 import LeaveRequests from "./pages/admin/LeaveRequests";
 import AdminSalary from "./pages/admin/Salary"; // renamed: two pages are called Salary
+import Payroll from "./pages/admin/Payroll";
 import Companies from "./pages/admin/Companies";
 
 // Employee pages
@@ -33,10 +34,6 @@ import EmployeeDashboard from "./pages/employee/EmployeeDashboard";
 import History from "./pages/employee/History";
 import Leaves from "./pages/employee/Leaves";
 import EmployeeSalary from "./pages/employee/Salary"; // renamed
-
-// some pages are shared by both admins and employees, so we import them here too
-import Payslip from "./pages/Payslip";
-import Payroll from "./pages/admin/Payroll";
 import Payslips from "./pages/employee/Payslips";
 
 // "/" sends people to the right place:
@@ -75,12 +72,12 @@ export default function App() {
               <Route path="/admin/attendance" element={<Attendance />} />
               <Route path="/admin/leaves" element={<LeaveRequests />} />
               <Route path="/admin/salary" element={<AdminSalary />} />
+              <Route path="/admin/payroll" element={<Payroll />} />
+              <Route path="/admin/payslip/:id" element={<Payslip />} />
               <Route path="/admin/workplaces" element={<Workplaces />} />
               <Route path="/admin/daily-code" element={<DailyCode />} />
+              <Route path="/admin/companies" element={<Companies />} />
               <Route path="/admin/profile" element={<Profile />} />
-              <Route path="/admin/payroll" element={<Payroll />} />
-<Route path="/admin/payslip/:id" element={<Payslip />} />
-<Route path="/admin/companies" element={<Companies />} />
             </Route>
           </Route>
 
@@ -91,9 +88,9 @@ export default function App() {
               <Route path="/employee/history" element={<History />} />
               <Route path="/employee/leaves" element={<Leaves />} />
               <Route path="/employee/salary" element={<EmployeeSalary />} />
-              <Route path="/employee/profile" element={<Profile />} />
               <Route path="/employee/payslips" element={<Payslips />} />
-<Route path="/employee/payslip/:id" element={<Payslip />} />
+              <Route path="/employee/payslip/:id" element={<Payslip />} />
+              <Route path="/employee/profile" element={<Profile />} />
             </Route>
           </Route>
 

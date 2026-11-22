@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import toast from "react-hot-toast";
+import AuthShell from "../components/AuthShell";
 import { authService } from "../services/authService";
 import { getErrorMessage } from "../services/api";
 
@@ -33,44 +34,33 @@ export default function ResetPassword() {
     }
   };
 
-  const input =
-    "w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-blue-500 focus:ring-blue-500";
-
   if (!token) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-lg">
-          <h1 className="text-xl font-bold text-red-600">Link invalid</h1>
-          <Link to="/forgot-password" className="mt-4 inline-block text-sm text-blue-600 hover:underline">
-            Request a new link
-          </Link>
-        </div>
-      </div>
+      <AuthShell
+        title="Link invalid"
+        subtitle="This reset link is missing or broken."
+        footer={<Link to="/forgot-password" className="font-medium text-blue-600 hover:underline">Request a new link</Link>}
+      >
+        <div className="rounded-xl bg-red-50 p-4 text-center text-sm text-red-700">Reset links work once and expire after 1 hour.</div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <h1 className="text-center text-2xl font-bold text-blue-700">Choose a new password</h1>
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium">New password</label>
-            <input className={input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium">Confirm password</label>
-            <input className={input} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required autoComplete="new-password" />
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-          >
-            {submitting ? "Saving..." : "Update password"}
-          </button>
-        </form>
-      </div>
-    </div>
+    <AuthShell title="Choose a new password" subtitle="At least 8 characters, with a letter and a number.">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div>
+          <label className="label">New password</label>
+          <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
+        </div>
+        <div>
+          <label className="label">Confirm password</label>
+          <input className="field" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required autoComplete="new-password" />
+        </div>
+        <button type="submit" disabled={submitting} className="btn-primary w-full">
+          {submitting ? "Saving..." : "Update password"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

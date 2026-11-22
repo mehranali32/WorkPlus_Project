@@ -62,8 +62,15 @@ export const authService = {
     (await api.put("/auth/photo", { photo })).data.data,
   removePhoto: async (): Promise<AuthData> =>
     (await api.delete("/auth/photo")).data.data,
-  updateCompany: async (currency: string): Promise<Company> =>
-    (await api.patch("/auth/company", { currency })).data.data.company,
+  // updateCompany: async (currency: string): Promise<Company> =>
+  //   (await api.patch("/auth/company", { currency })).data.data.company,
+
+  // updated version of updateCompany to allow updating paidLeavePerYear as well
+  updateCompany: async (payload: {
+    currency?: string;
+    paidLeavePerYear?: number;
+  }): Promise<Company> =>
+    (await api.patch("/auth/company", payload)).data.data.company,
   forgotPassword: async (email: string): Promise<string> => {
     const res = await api.post("/auth/forgot-password", { email });
     return res.data.message;

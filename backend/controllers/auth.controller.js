@@ -5,15 +5,18 @@ import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { COOKIE_NAME, cookieOptions, signToken } from "../utils/token.js";
 import { generateInvite, generateResetToken, hashToken } from "../utils/invite.js";
-import { sendCompanyVerifyEmail, sendResetEmail } from "../services/email.service.js";
-import { env } from "../config/env.js"; // NEW
+import {
+  sendCompanyVerifyEmail,
+  sendResetEmail,
+  sendApprovalRequestEmail,
+} from "../services/email.service.js";
+import { env } from "../config/env.js";
 import { publicUser, companyBlockMessage } from "../utils/user.js";
-import { sendApprovalRequestEmail } from "../services/email.service.js";
 
 // Used when the user is not found, so response time looks the same
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
-// ---------- Public: a company registers itself ---------- (NEW)
+// ---------- Public: a company registers itself ----------
 // The account stays "pending" until the admin opens the link we email them,
 // so fake emails can never activate.
 export const registerCompany = asyncHandler(async (req, res) => {
@@ -77,6 +80,7 @@ export const registerCompany = asyncHandler(async (req, res) => {
   });
 });
 
+// ---------- Login ----------
 export const login = asyncHandler(async (req, res) => {
   const { identifier, password, companyCode } = req.body;
   let user = null;
@@ -97,8 +101,7 @@ export const login = asyncHandler(async (req, res) => {
     }
   }
 
-  // NEW: must come BEFORE the password check. Invited users have no password yet,
-  // so without this they would only ever see "Invalid credentials".
+  // Must come BEFORE the password check: invited users have no password yet
   if (user?.status === "invited") throw new AppError("Please verify your email first", 403);
 
   const valid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
@@ -108,7 +111,7 @@ export const login = asyncHandler(async (req, res) => {
 
   const company = await Company.findById(user.companyId);
   if (!company || company.status !== "active") {
-    throw new AppError("Company account is suspended", 403);
+    throw new AppError(companyBlockMessage(company?.status), 403);
   }
 
   res.cookie(COOKIE_NAME, signToken(user), cookieOptions);
@@ -122,10 +125,10 @@ export const logout = (req, res) => {
 
 export const getMe = asyncHandler(async (req, res) => {
   const company = await Company.findById(req.user.companyId);
-  res.json({ success: true, data: { user: publicUser(req.user), company} });
+  res.json({ success: true, data: { user: publicUser(req.user), company } });
 });
 
-
+// ---------- Change own password ----------
 export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   const user = await User.findById(req.user._id).select("+passwordHash");
@@ -148,7 +151,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Password changed" });
 });
 
-// Name and phone only
+// ---------- Profile: name and phone only ----------
 export const updateProfile = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
   Object.assign(user, req.body);
@@ -156,7 +159,8 @@ export const updateProfile = asyncHandler(async (req, res) => {
   const company = await Company.findById(user.companyId);
   res.json({ success: true, message: "Profile updated", data: { user: publicUser(user), company } });
 });
-// Finds a user whose invite link is still valid (works for employees AND new admins)
+
+// ---------- Invite links (employees AND new company admins) ----------
 const findInvitedUser = (token) =>
   User.findOne({
     inviteTokenHash: hashToken(token),
@@ -177,7 +181,7 @@ export const checkInvite = asyncHandler(async (req, res) => {
       email: user.email,
       employeeId: user.employeeId,
       companyName: company.name,
-      role: user.role, // NEW: the page shows different text for admins
+      role: user.role, // the page shows different text for admins
     },
   });
 });
@@ -188,13 +192,13 @@ export const acceptInvite = asyncHandler(async (req, res) => {
   const user = await findInvitedUser(token);
   if (!user) throw new AppError("This invitation is invalid or has expired", 400);
 
-  // NEW: a pending company becomes active once its admin verifies the email
- 
   const company = await Company.findById(user.companyId);
   if (!company || company.status === "suspended") {
     throw new AppError("Company account is suspended", 403);
   }
 
+  // A new company goes live (or waits for approval) once its admin verifies the email.
+  // The owner (SUPERADMIN_EMAIL) is never held back.
   let awaiting = false;
   if (company.status === "pending") {
     const isOwner = env.superadminEmail && user.email === env.superadminEmail;
@@ -275,6 +279,8 @@ export const resetPassword = asyncHandler(async (req, res) => {
 
   res.json({ success: true, message: "Password updated. You can sign in now." });
 });
+
+// ---------- Profile photo ----------
 export const setPhoto = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
   user.profilePhoto = req.body.photo;
@@ -291,8 +297,20 @@ export const removePhoto = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Photo removed", data: { user: publicUser(user), company } });
 });
 
-// Admin only: company settings (currency)
+// ---------- Company settings (admin only): currency ----------
+// export const updateCompany = asyncHandler(async (req, res) => {
+//   const company = await Company.findByIdAndUpdate(
+//     req.companyId,
+//     { currency: req.body.currency },
+//     { new: true }
+//   );
+//   res.json({ success: true, message: "Company updated", data: { company } });
+// });
+
 export const updateCompany = asyncHandler(async (req, res) => {
-  const company = await Company.findByIdAndUpdate(req.companyId, { currency: req.body.currency }, { new: true });
+  const update = {};
+  if (req.body.currency !== undefined) update.currency = req.body.currency;
+  if (req.body.paidLeavePerYear !== undefined) update.paidLeavePerYear = req.body.paidLeavePerYear;
+  const company = await Company.findByIdAndUpdate(req.companyId, update, { new: true });
   res.json({ success: true, message: "Company updated", data: { company } });
 });

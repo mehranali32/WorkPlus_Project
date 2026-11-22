@@ -17,6 +17,7 @@ export const salaryLabel: Record<string, string> = {
   in_progress: "In progress",
   pending: "Today",
   upcoming: "Upcoming",
+  leave_paid: "Paid leave",
 };
 
 export const fractionColor = (f: number | null) =>

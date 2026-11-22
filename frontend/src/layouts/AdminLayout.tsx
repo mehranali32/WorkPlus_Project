@@ -15,6 +15,7 @@ import {
   HiX,
 } from "react-icons/hi";
 import { useAuth } from "../context/AuthContext";
+ import ThemeToggle from "../components/ThemeToggle";
 
 // Sidebar links. Add new admin pages here as we build them.
 const links = [
@@ -67,6 +68,7 @@ export default function AdminLayout() {
           ))}
         </nav>
 
+<div className="mb-2"><ThemeToggle /></div>
         <div className="border-t pt-3">
           <div className="truncate text-sm font-medium">{user?.fullName}</div>
           <div className="truncate text-xs text-gray-500">{user?.email}</div>

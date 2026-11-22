@@ -1,3 +1,5 @@
+
+
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import tzlookup from "tz-lookup";
@@ -7,8 +9,6 @@ import { getErrorMessage } from "../services/api";
 import type { Workplace } from "../types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const input =
-  "w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-blue-500 focus:ring-blue-500";
 
 interface Props {
   workplace?: Workplace; // present = edit mode, missing = create mode
@@ -30,25 +30,21 @@ export default function WorkplaceModal({ workplace, onClose, onSaved }: Props) {
     closeTime: workplace?.closeTime ?? "18:00",
     fullDayHours: String(workplace?.fullDayHours ?? 8),
     halfDayHours: String(workplace?.halfDayHours ?? 4),
-    // Replaced automatically as soon as coordinates are known
-    timezone: workplace?.timezone ?? "UTC",
+    timezone: workplace?.timezone ?? "UTC", // replaced as soon as coordinates are known
   });
   const [days, setDays] = useState<number[]>(workplace?.workingDays ?? [1, 2, 3, 4, 5, 6]);
   const [submitting, setSubmitting] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [tzManual, setTzManual] = useState(false); // true = admin picked the timezone by hand
 
-  // true = the admin picked a timezone by hand, so we stop overwriting it
-  const [tzManual, setTzManual] = useState(false);
-
-  // Text inputs
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [key]: e.target.value });
 
   const toggleDay = (d: number) =>
     setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort()));
 
-  // Fills the coordinates from the browser's GPS (admin should stand at the workplace)
-  const useMyLocation = () => {
+  // Fills the coordinates from the browser's GPS (the admin should stand at the workplace)
+  const fillMyLocation = () => {
     if (!navigator.geolocation) return toast.error("Location is not supported by this browser");
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
@@ -70,7 +66,7 @@ export default function WorkplaceModal({ workplace, onClose, onSaved }: Props) {
 
   // New workplace: fill in the admin's current location when the form opens
   useEffect(() => {
-    if (!editing) useMyLocation();
+    if (!editing) fillMyLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -130,77 +126,79 @@ export default function WorkplaceModal({ workplace, onClose, onSaved }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+      <div className="card max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 shadow-xl">
         <h2 className="text-lg font-bold">{editing ? "Edit workplace" : "New workplace"}</h2>
 
         <form onSubmit={onSubmit} className="mt-4 space-y-3">
           <div>
-            <label className="mb-1 block text-sm font-medium">Name *</label>
-            <input className={input} value={form.name} onChange={set("name")} required minLength={2} />
+            <label className="label">Name *</label>
+            <input className="field" value={form.name} onChange={set("name")} required minLength={2} />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium">Address</label>
-            <input className={input} value={form.address} onChange={set("address")} />
+            <label className="label">Address</label>
+            <input className="field" value={form.address} onChange={set("address")} />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium">Latitude *</label>
-              <input className={input} type="number" step="any" min={-90} max={90} value={form.latitude} onChange={set("latitude")} required />
+              <label className="label">Latitude *</label>
+              <input className="field" type="number" step="any" min={-90} max={90} value={form.latitude} onChange={set("latitude")} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Longitude *</label>
-              <input className={input} type="number" step="any" min={-180} max={180} value={form.longitude} onChange={set("longitude")} required />
+              <label className="label">Longitude *</label>
+              <input className="field" type="number" step="any" min={-180} max={180} value={form.longitude} onChange={set("longitude")} required />
             </div>
           </div>
-          <button type="button" onClick={useMyLocation} disabled={locating} className="text-sm text-blue-600 hover:underline">
+          <button type="button" onClick={fillMyLocation} disabled={locating} className="link-btn text-blue-600">
             {locating ? "Getting location..." : "Use my current location"}
           </button>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Allowed radius (meters, 20 to 5000)</label>
-            <input className={input} type="number" min={20} max={5000} value={form.radiusMeters} onChange={set("radiusMeters")} required />
+            <label className="label">Allowed radius (meters, 20 to 5000)</label>
+            <input className="field" type="number" min={20} max={5000} value={form.radiusMeters} onChange={set("radiusMeters")} required />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-sm font-medium">Opens</label>
-              <input className={input} type="time" value={form.openTime} onChange={set("openTime")} required />
+              <label className="label">Opens</label>
+              <input className="field" type="time" value={form.openTime} onChange={set("openTime")} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Late after</label>
-              <input className={input} type="time" value={form.lateAfter} onChange={set("lateAfter")} required />
+              <label className="label">Late after</label>
+              <input className="field" type="time" value={form.lateAfter} onChange={set("lateAfter")} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Closes</label>
-              <input className={input} type="time" value={form.closeTime} onChange={set("closeTime")} required />
+              <label className="label">Closes</label>
+              <input className="field" type="time" value={form.closeTime} onChange={set("closeTime")} required />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium">Full day hours</label>
-              <input className={input} type="number" min={1} max={24} step="any" value={form.fullDayHours} onChange={set("fullDayHours")} required />
+              <label className="label">Full day hours</label>
+              <input className="field" type="number" min={1} max={24} step="any" value={form.fullDayHours} onChange={set("fullDayHours")} required />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium">Half day hours</label>
-              <input className={input} type="number" min={0.5} max={24} step="any" value={form.halfDayHours} onChange={set("halfDayHours")} required />
+              <label className="label">Half day hours</label>
+              <input className="field" type="number" min={0.5} max={24} step="any" value={form.halfDayHours} onChange={set("halfDayHours")} required />
             </div>
           </div>
-          <p className="-mt-1 text-xs text-gray-500">
+          <p className="-mt-1 text-xs text-slate-500">
             Worked full-day hours or more = full pay. Between half and full = half pay. Less = no pay.
           </p>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Working days</label>
+            <label className="label">Working days</label>
             <div className="flex flex-wrap gap-2">
               {DAYS.map((label, d) => (
                 <button
                   key={d}
                   type="button"
                   onClick={() => toggleDay(d)}
-                  className={`rounded-lg border px-3 py-1.5 text-sm ${
-                    days.includes(d) ? "border-blue-600 bg-blue-600 text-white" : "bg-white text-gray-700"
+                  className={`rounded-xl border px-3 py-1.5 text-sm font-medium transition ${
+                    days.includes(d)
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   {label}
@@ -210,9 +208,9 @@ export default function WorkplaceModal({ workplace, onClose, onSaved }: Props) {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Timezone</label>
+            <label className="label">Timezone</label>
             <select
-              className={input}
+              className="field"
               value={form.timezone}
               onChange={(e) => {
                 setTzManual(true);
@@ -220,16 +218,14 @@ export default function WorkplaceModal({ workplace, onClose, onSaved }: Props) {
               }}
             >
               {timezones.map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz}
-                </option>
+                <option key={tz} value={tz}>{tz}</option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-slate-500">
               {tzManual ? (
                 <>
                   Set by hand.{" "}
-                  <button type="button" className="text-blue-600 hover:underline" onClick={() => setTzManual(false)}>
+                  <button type="button" className="link-btn text-blue-600" onClick={() => setTzManual(false)}>
                     Detect from location again
                   </button>
                 </>
@@ -240,16 +236,8 @@ export default function WorkplaceModal({ workplace, onClose, onSaved }: Props) {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded-lg border px-4 py-2 text-sm hover:bg-gray-50">
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-            >
-              {submitting ? "Saving..." : "Save"}
-            </button>
+            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary">{submitting ? "Saving..." : "Save"}</button>
           </div>
         </form>
       </div>

@@ -16,8 +16,11 @@ const run = async () => {
   const user = await User.findOne({ email: email.toLowerCase() });
   if (!user) {
     console.error(`No user found with email: ${email}`);
+  } else if (user.status === "invited") {
+    console.error("This person hasn't accepted their invite yet. Resend the invite instead.");
   } else {
     user.password = newPassword;
+    user.passwordChangedAt = new Date(); // old logins stop working
     await user.save();
     console.log(`Password updated for ${user.email} (role: ${user.role})`);
   }

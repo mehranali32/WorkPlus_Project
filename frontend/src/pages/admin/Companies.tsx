@@ -5,7 +5,7 @@ import type { CompanyRow } from "../../services/superadminService";
 import { getErrorMessage } from "../../services/api";
 
 const badge: Record<string, string> = {
-  pending: "bg-gray-200 text-gray-700",
+  pending: "bg-slate-200 text-slate-700",
   awaiting_approval: "bg-yellow-100 text-yellow-800",
   active: "bg-green-100 text-green-800",
   suspended: "bg-red-100 text-red-800",
@@ -42,7 +42,7 @@ export default function Companies() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Companies</h1>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-gray-300 p-2.5 text-sm">
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className="field w-auto">
           <option value="awaiting_approval">Waiting for approval</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
@@ -53,35 +53,29 @@ export default function Companies() {
 
       <div className="mt-4 space-y-3">
         {loading ? (
-          <p className="text-gray-500">Loading...</p>
+          <p className="text-slate-500">Loading...</p>
         ) : rows.length === 0 ? (
-          <p className="rounded-xl bg-white p-8 text-center text-gray-500 shadow-sm">No companies here.</p>
+          <p className="card p-8 text-center text-slate-500">No companies here.</p>
         ) : (
           rows.map((c) => (
-            <div key={c._id} className="rounded-xl bg-white p-5 shadow-sm">
+            <div key={c._id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="font-semibold">
-                    {c.name} <span className="font-mono text-xs font-normal text-gray-500">{c.code}</span>
+                    {c.name} <span className="font-mono text-xs font-normal text-slate-500">{c.code}</span>
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-slate-600">
                     {c.admin ? `${c.admin.fullName} · ${c.admin.email}` : "No admin"} · {c.employees} employee(s)
                   </div>
-                  <div className="text-xs text-gray-500">Registered {new Date(c.createdAt).toLocaleDateString()}</div>
+                  <div className="text-xs text-slate-500">Registered {new Date(c.createdAt).toLocaleDateString()}</div>
                 </div>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge[c.status]}`}>{c.status.replace("_", " ")}</span>
+                <span className={`pill ${badge[c.status]}`}>{c.status.replace("_", " ")}</span>
               </div>
               <div className="mt-3 flex gap-3">
-                {c.status === "awaiting_approval" && (
-                  <button onClick={() => change(c, "active")} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700">Approve</button>
-                )}
-                {c.status === "suspended" && (
-                  <button onClick={() => change(c, "active")} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700">Reactivate</button>
-                )}
+                {c.status === "awaiting_approval" && <button onClick={() => change(c, "active")} className="btn-success">Approve</button>}
+                {c.status === "suspended" && <button onClick={() => change(c, "active")} className="btn-success">Reactivate</button>}
                 {(c.status === "active" || c.status === "awaiting_approval") && (
-                  <button onClick={() => change(c, "suspended")} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
-                    {c.status === "active" ? "Suspend" : "Reject"}
-                  </button>
+                  <button onClick={() => change(c, "suspended")} className="btn-danger">{c.status === "active" ? "Suspend" : "Reject"}</button>
                 )}
               </div>
             </div>

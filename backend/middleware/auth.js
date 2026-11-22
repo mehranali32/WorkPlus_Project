@@ -5,8 +5,8 @@ import { Company } from "../models/Company.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { COOKIE_NAME } from "../utils/token.js";
-
 import { isSuperadmin, companyBlockMessage } from "../utils/user.js";
+
 // Must be logged in
 export const protect = asyncHandler(async (req, res, next) => {
   let token = req.cookies?.[COOKIE_NAME];
@@ -27,21 +27,22 @@ export const protect = asyncHandler(async (req, res, next) => {
 
   // Always reload from the database. Never trust the token alone.
   const user = await User.findById(decoded.id);
-    // Passwords reset after this login was issued: force a fresh login
-  if (user.passwordChangedAt && decoded.iat * 1000 < user.passwordChangedAt.getTime()) {
-    throw new AppError("Password was changed, please log in again", 401);
-  }
   if (!user || user.status !== "active") {
     throw new AppError("Account not found or deactivated", 401);
   }
 
-   const company = await Company.findById(user.companyId);
+  // Password was changed after this login was issued: force a fresh login
+  if (user.passwordChangedAt && decoded.iat * 1000 < user.passwordChangedAt.getTime()) {
+    throw new AppError("Password was changed, please log in again", 401);
+  }
+
+  const company = await Company.findById(user.companyId);
   if (!company || company.status !== "active") {
     throw new AppError(companyBlockMessage(company?.status), 403);
   }
 
   req.user = user;
-  req.companyId = user.companyId; // use this for EVERY company query later
+  req.companyId = user.companyId; // use this for EVERY company query
   next();
 });
 
@@ -54,5 +55,7 @@ export const restrictTo =
     }
     next();
   };
-  export const requireSuperadmin = (req, res, next) =>
+
+// Only the platform owner (SUPERADMIN_EMAIL)
+export const requireSuperadmin = (req, res, next) =>
   isSuperadmin(req.user) ? next() : next(new AppError("You do not have permission to do this", 403));

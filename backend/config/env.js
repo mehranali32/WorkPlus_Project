@@ -20,6 +20,11 @@ if (missing.length > 0) {
   console.error(`Missing variables: ${missing.join(", ")}`);
   process.exit(1);
 }
+const superadminEmail = (process.env.SUPERADMIN_EMAIL || "").trim().toLowerCase();
+const wantsApproval = process.env.REQUIRE_APPROVAL === "true";
+if (wantsApproval && !superadminEmail) {
+  console.warn("REQUIRE_APPROVAL=true but SUPERADMIN_EMAIL is empty. Approval is OFF. Set SUPERADMIN_EMAIL.");
+}
 
 export const env = {
   port: process.env.PORT || 5000,
@@ -46,6 +51,13 @@ export const env = {
   },
 
   // Company approval: you (the superadmin) approve new companies
-  requireApproval: process.env.REQUIRE_APPROVAL === "true",
-  superadminEmail: (process.env.SUPERADMIN_EMAIL || "").trim().toLowerCase(),
+  // requireApproval: process.env.REQUIRE_APPROVAL === "true",
+  // superadminEmail: (process.env.SUPERADMIN_EMAIL || "").trim().toLowerCase(),
+
+
+  
+  requireApproval: wantsApproval && Boolean(superadminEmail),
+  superadminEmail,
+
+  
 };

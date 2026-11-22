@@ -7,6 +7,8 @@ import type {
   Salary,
   SalaryEmployee,
   SalarySummaryRow,
+  LeaveBalance,
+  TrendData,
 } from "../types";
 
 export interface Paged<T> {
@@ -64,12 +66,19 @@ export const adminService = {
     id: string,
     decision: "approved" | "rejected",
     note?: string,
+    paid?: boolean,
   ) => {
     await api.patch(`/leaves/${id}/review`, {
       decision,
       ...(note ? { note } : {}),
+      ...(paid ? { paid } : {}),
     });
   },
+  leaveBalance: async (userId: string, year: string): Promise<LeaveBalance> =>
+    (await api.get(`/leaves/balance/${userId}`, { params: { year } })).data
+      .data,
+  trend: async (): Promise<TrendData> =>
+    (await api.get("/dashboard/trend")).data.data,
 
   // ----- Employee -----
   employee: async (id: string): Promise<Employee> =>

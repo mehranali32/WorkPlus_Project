@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router";
 import { HiLogout } from "react-icons/hi";
 import { useAuth } from "../context/AuthContext";
+import ThemeToggle from "../components/ThemeToggle"
 
 const links = [
   { to: "/employee", label: "Today", end: true },
@@ -30,7 +31,9 @@ export default function EmployeeLayout() {
               {user?.fullName} · {company?.name}
             </div>
           </div>
-          <button onClick={logout} className="flex items-center gap-1 text-sm text-red-600" aria-label="Log out">
+        
+          <button onClick={logout} className="flex items-center gap-2 text-sm text-red-600" aria-label="Log out">
+              <ThemeToggle />
             <HiLogout size={18} /> <span className="hidden sm:inline">Log out</span>
           </button>
         </div>

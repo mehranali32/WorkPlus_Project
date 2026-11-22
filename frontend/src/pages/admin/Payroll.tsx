@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
 import toast from "react-hot-toast";
+import StatCard from "../../components/StatCard";
 import { payrollService } from "../../services/payrollService";
 import { getErrorMessage } from "../../services/api";
+import { downloadCsv } from "../../utils/csv";
 import { money } from "../../utils/format";
 import type { PayrollRecord } from "../../types";
 
@@ -67,6 +69,12 @@ export default function Payroll() {
     }
   };
 
+  const exportCsv = () =>
+    downloadCsv(`payroll-${month}.csv`, [
+      ["Employee ID", "Name", "Position", "Earned", "Bonus", "Deduction", "Net pay", "Status"],
+      ...records.map((r) => [r.employeeCode ?? "", r.employeeName, r.position ?? "", r.earned, r.bonus, r.deduction, r.netPay, r.status]),
+    ]);
+
   const openEdit = (r: PayrollRecord) => {
     setEdit(r);
     setForm({ bonus: String(r.bonus), deduction: String(r.deduction), note: r.adjustNote ?? "" });
@@ -91,73 +99,68 @@ export default function Payroll() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Payroll</h1>
-        <div className="flex gap-3">
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-lg border border-gray-300 p-2 text-sm" />
-          <button onClick={close} disabled={closing} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
-            {closing ? "Closing..." : "Close month"}
-          </button>
+        <div className="flex flex-wrap gap-3">
+          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="field w-auto" />
+          <button onClick={exportCsv} disabled={records.length === 0} className="btn-secondary">Export CSV</button>
+          <button onClick={close} disabled={closing} className="btn-primary">{closing ? "Closing..." : "Close month"}</button>
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {([["Earned", totals.earned], ["Bonus", totals.bonus], ["Deductions", totals.deduction], ["Net to pay", totals.netPay]] as const).map(([label, v]) => (
-          <div key={label} className="rounded-xl bg-white p-4 shadow-sm">
-            <div className="text-xs text-gray-500">{label}</div>
-            <div className="text-xl font-bold">{money(v)}</div>
-          </div>
-        ))}
+        <StatCard label="Earned" value={money(totals.earned)} />
+        <StatCard label="Bonus" value={money(totals.bonus)} color="text-green-700" />
+        <StatCard label="Deductions" value={money(totals.deduction)} color="text-red-600" />
+        <StatCard label="Net to pay" value={money(totals.netPay)} color="text-blue-700" />
       </div>
 
       {skipped.length > 0 && (
         <div className="mt-4 rounded-xl bg-yellow-50 p-4 text-sm text-yellow-800">
           <b>Skipped:</b>
           <ul className="mt-1 list-disc pl-5">
-            {skipped.map((s) => (
-              <li key={s.name}>{s.name}: {s.reason}</li>
-            ))}
+            {skipped.map((s) => <li key={s.name}>{s.name}: {s.reason}</li>)}
           </ul>
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-xl bg-white shadow-sm">
+      <div className="card mt-4 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+          <thead className="bg-slate-50">
             <tr>
-              <th className="px-4 py-3">Employee</th>
-              <th className="px-4 py-3 text-right">Earned</th>
-              <th className="px-4 py-3 text-right">Bonus</th>
-              <th className="px-4 py-3 text-right">Deduction</th>
-              <th className="px-4 py-3 text-right">Net</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="th">Employee</th>
+              <th className="th text-right">Earned</th>
+              <th className="th text-right">Bonus</th>
+              <th className="th text-right">Deduction</th>
+              <th className="th text-right">Net</th>
+              <th className="th">Status</th>
+              <th className="th text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-gray-500">Loading...</td></tr>
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Loading...</td></tr>
             ) : records.length === 0 ? (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-gray-500">Nothing closed for {month}. Click "Close month".</td></tr>
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Nothing closed for {month}. Click "Close month".</td></tr>
             ) : (
               records.map((r) => (
-                <tr key={r._id}>
+                <tr key={r._id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <div className="font-medium">{r.employeeName}</div>
-                    <div className="text-xs text-gray-500">{r.employeeCode}</div>
+                    <div className="text-xs text-slate-500">{r.employeeCode}</div>
                   </td>
                   <td className="px-4 py-3 text-right">{money(r.earned)}</td>
                   <td className="px-4 py-3 text-right">{money(r.bonus)}</td>
                   <td className="px-4 py-3 text-right">{money(r.deduction)}</td>
                   <td className="px-4 py-3 text-right font-semibold">{money(r.netPay)}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.status === "paid" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>{r.status}</span>
+                    <span className={`pill ${r.status === "paid" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>{r.status}</span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <Link to={`/admin/payslip/${r._id}`} className="mr-3 text-blue-600 hover:underline">Payslip</Link>
+                    <Link to={`/admin/payslip/${r._id}`} className="link-btn mr-3 text-blue-600">Payslip</Link>
                     {r.status === "closed" && (
                       <>
-                        <button onClick={() => openEdit(r)} className="mr-3 text-blue-600 hover:underline">Adjust</button>
-                        <button onClick={() => window.confirm("Mark as paid? This locks the payslip.") && run(() => payrollService.pay(r._id), "Marked as paid")} className="mr-3 text-green-700 hover:underline">Mark paid</button>
-                        <button onClick={() => window.confirm("Reopen? The payslip is deleted so you can recalculate.") && run(() => payrollService.reopen(r._id), "Reopened")} className="text-red-600 hover:underline">Reopen</button>
+                        <button onClick={() => openEdit(r)} className="link-btn mr-3 text-blue-600">Adjust</button>
+                        <button onClick={() => window.confirm("Mark as paid? This locks the payslip.") && run(() => payrollService.pay(r._id), "Marked as paid")} className="link-btn mr-3 text-green-700">Mark paid</button>
+                        <button onClick={() => window.confirm("Reopen? The payslip is deleted so you can recalculate.") && run(() => payrollService.reopen(r._id), "Reopened")} className="link-btn text-red-600">Reopen</button>
                       </>
                     )}
                   </td>
@@ -170,18 +173,18 @@ export default function Payroll() {
 
       {edit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form onSubmit={saveEdit} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <form onSubmit={saveEdit} className="card w-full max-w-md p-6 shadow-xl">
             <h2 className="text-lg font-bold">Adjust {edit.employeeName}</h2>
-            <p className="text-sm text-gray-500">Earned {money(edit.earned)}</p>
-            <label className="mb-1 mt-4 block text-sm font-medium">Bonus</label>
-            <input type="number" min={0} step="any" value={form.bonus} onChange={(e) => setForm({ ...form, bonus: e.target.value })} className="w-full rounded-lg border border-gray-300 p-2.5 text-sm" />
-            <label className="mb-1 mt-3 block text-sm font-medium">Deduction (advance, fine)</label>
-            <input type="number" min={0} step="any" value={form.deduction} onChange={(e) => setForm({ ...form, deduction: e.target.value })} className="w-full rounded-lg border border-gray-300 p-2.5 text-sm" />
-            <label className="mb-1 mt-3 block text-sm font-medium">Note</label>
-            <input value={form.note} maxLength={300} onChange={(e) => setForm({ ...form, note: e.target.value })} className="w-full rounded-lg border border-gray-300 p-2.5 text-sm" placeholder="Advance given on 5th" />
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setEdit(null)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button>
-              <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white">Save</button>
+            <p className="text-sm text-slate-500">Earned {money(edit.earned)}</p>
+            <label className="label mt-4">Bonus</label>
+            <input type="number" min={0} step="any" value={form.bonus} onChange={(e) => setForm({ ...form, bonus: e.target.value })} className="field" />
+            <label className="label mt-3">Deduction (advance, fine)</label>
+            <input type="number" min={0} step="any" value={form.deduction} onChange={(e) => setForm({ ...form, deduction: e.target.value })} className="field" />
+            <label className="label mt-3">Note</label>
+            <input value={form.note} maxLength={300} onChange={(e) => setForm({ ...form, note: e.target.value })} className="field" placeholder="Advance given on 5th" />
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setEdit(null)} className="btn-secondary">Cancel</button>
+              <button type="submit" className="btn-primary">Save</button>
             </div>
           </form>
         </div>

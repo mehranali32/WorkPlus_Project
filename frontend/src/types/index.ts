@@ -23,6 +23,7 @@ export interface Company {
   name: string;
   code: string;
   currency?: string;
+  paidLeavePerYear?: number;
 }
 
 export interface LoginPayload {
@@ -113,6 +114,7 @@ export interface LeaveRequest {
   reason: string;
   status: "pending" | "approved" | "rejected" | "cancelled";
   reviewNote?: string;
+  paid?: boolean;
 }
 
 export interface SalaryDay {
@@ -166,6 +168,7 @@ export interface AdminLeave {
   status: "pending" | "approved" | "rejected" | "cancelled";
   reviewNote?: string;
   userId: PersonRef | null;
+  paid?: boolean;
 }
 
 export interface SalaryEmployee {
@@ -202,6 +205,7 @@ export interface DashboardStats {
   notCheckedIn: number;
   pendingLeaves: number;
   unreviewed: number;
+  companiesAwaiting?: number; // only sent to the superadmin
 }
 
 export interface PayrollRecord {
@@ -224,4 +228,16 @@ export interface PayrollRecord {
   status: "closed" | "paid";
   paidAt?: string;
   days?: SalaryDay[];
+}
+
+export interface LeaveBalance {
+  year: string;
+  allowance: number;
+  used: number;
+  remaining: number;
+}
+
+export interface TrendData {
+  days: { date: string; present: number; late: number; rejected: number }[];
+  payroll: { month: string; net: number }[];
 }

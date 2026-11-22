@@ -14,6 +14,10 @@ const smtp =
       })
     : null;
 
+if (env.brevo.key && !env.brevo.senderEmail) {
+  console.error("BREVO_API_KEY is set but BREVO_SENDER_EMAIL is missing: emails will fail.");
+}
+
 if (smtp && !env.brevo.key) {
   smtp.verify().then(
     () => console.log("Email service ready (SMTP login OK)"),
@@ -24,6 +28,8 @@ if (smtp && !env.brevo.key) {
 // One place that sends every email. Order: Brevo API, then SMTP, then console (development).
 const deliver = async ({ to, subject, text, html }) => {
   if (env.brevo.key) {
+    if (!env.brevo.senderEmail) throw new Error("BREVO_SENDER_EMAIL is not set");
+
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": env.brevo.key, "content-type": "application/json", accept: "application/json" },
@@ -34,6 +40,7 @@ const deliver = async ({ to, subject, text, html }) => {
         textContent: text,
         htmlContent: html,
       }),
+      signal: AbortSignal.timeout(10000), // give up after 10 seconds
     });
     if (!res.ok) throw new Error(`Brevo ${res.status}: ${await res.text()}`);
     return { sent: true };

@@ -4,6 +4,9 @@ import { Attendance } from "../models/Attendance.js";
 import { LeaveRequest } from "../models/LeaveRequest.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getLocalTime } from "../utils/time.js";
+import { Company } from "../models/Company.js";
+import { Payroll } from "../models/Payroll.js";
+import { isSuperadmin } from "../utils/user.js";
 
 // GET /api/dashboard/stats
 // "Today" is worked out per workplace, in that workplace's own timezone.
@@ -68,5 +71,50 @@ export const getStats = asyncHandler(async (req, res) => {
     }
   }
 
+    if (isSuperadmin(req.user)) {
+    stats.companiesAwaiting = await Company.countDocuments({ status: "awaiting_approval" });
+  }
+
   res.json({ success: true, data: { stats, recent } });
+
+});
+
+
+
+// GET /api/dashboard/trend: last 14 days of attendance and last 6 closed payroll months
+export const getTrend = asyncHandler(async (req, res) => {
+  const companyId = req.companyId;
+  const wp = await Workplace.findOne({ companyId, status: "active" });
+  const today = getLocalTime(wp?.timezone || "UTC").date;
+  const base = Date.parse(`${today}T00:00:00Z`);
+  const dates = [];
+  for (let i = 13; i >= 0; i--) dates.push(new Date(base - i * 86400000).toISOString().slice(0, 10));
+
+  const rows = await Attendance.aggregate([
+    { $match: { companyId, date: { $gte: dates[0], $lte: dates[13] } } },
+    { $group: { _id: { date: "$date", status: "$status" }, n: { $sum: 1 } } },
+  ]);
+  const byDate = new Map(dates.map((d) => [d, { date: d, present: 0, late: 0, rejected: 0 }]));
+  for (const r of rows) {
+    const e = byDate.get(r._id.date);
+    if (!e) continue;
+    if (r._id.status === "late") e.late += r.n;
+    else if (r._id.status === "rejected") e.rejected += r.n;
+    else e.present += r.n;
+  }
+
+  const payroll = await Payroll.aggregate([
+    { $match: { companyId } },
+    { $group: { _id: "$month", net: { $sum: "$netPay" } } },
+    { $sort: { _id: -1 } },
+    { $limit: 6 },
+  ]);
+
+  res.json({
+    success: true,
+    data: {
+      days: [...byDate.values()],
+      payroll: payroll.reverse().map((p) => ({ month: p._id, net: Math.round(p.net * 100) / 100 })),
+    },
+  });
 });

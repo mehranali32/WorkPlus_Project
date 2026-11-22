@@ -8,6 +8,8 @@ import {
   cancelLeave,
   listLeaves,
   reviewLeave,
+  getMyBalance,
+   getUserBalance,
 } from "../controllers/leave.controller.js";
 
 const router = Router();
@@ -21,5 +23,9 @@ router.patch("/:id/cancel", restrictTo("employee"), cancelLeave);
 // Admin
 router.get("/", restrictTo("admin"), listLeaves);
 router.patch("/:id/review", restrictTo("admin"), validate(reviewLeaveSchema), reviewLeave);
+
+// for both employee and admin, but with different access levels
+router.get("/balance", restrictTo("employee"), getMyBalance);
+router.get("/balance/:userId", restrictTo("admin"), getUserBalance);
 
 export default router;

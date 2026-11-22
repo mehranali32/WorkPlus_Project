@@ -22,7 +22,10 @@ export const createLeaveSchema = z
     path: ["endDate"],
   });
 
+
+  // the new schema for updating a leave request, which is only allowed for pending requests
 export const reviewLeaveSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
   note: z.string().trim().max(300).optional(),
+  paid: z.boolean().optional(), // only meaningful when approving
 });

@@ -21,6 +21,9 @@ const leaveSchema = new mongoose.Schema(
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     reviewedAt: { type: Date },
     reviewNote: { type: String, trim: true, maxlength: 300 },
+
+    // The new field to indicate if the leave is paid or unpaid. This will be decided by the admin at the time of approval.
+        paid: { type: Boolean, default: false }, // decided by the admin at approval
   },
   { timestamps: true }
 );

@@ -1,19 +1,18 @@
 import { User } from "../models/User.js";
 import { Company } from "../models/Company.js";
 import { Workplace } from "../models/Workplace.js";
+import { Attendance } from "../models/Attendance.js";
+import { LeaveRequest } from "../models/LeaveRequest.js";
+import { SalaryOverride } from "../models/SalaryOverride.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { generateInvite } from "../utils/invite.js";
 import { sendInviteEmail } from "../services/email.service.js";
-import { Attendance } from "../models/Attendance.js";
-import { LeaveRequest } from "../models/LeaveRequest.js";
-import { SalaryOverride } from "../models/SalaryOverride.js";
 import { env } from "../config/env.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Every query includes companyId: req.companyId.
-// That is what keeps one company away from another.
+// Every query includes companyId: req.companyId, which keeps companies apart.
 const findEmployee = async (req) => {
   const emp = await User.findOne({
     _id: req.params.id,
@@ -37,6 +36,7 @@ const assertWorkplace = async (req, workplaceId) => {
 
 const sendInvite = async (employee, company, raw) => {
   const link = `${env.clientUrl}/accept-invite?token=${raw}`;
+  if (env.nodeEnv === "development") console.log(`[DEV] Invite link: ${link}`);
   try {
     await sendInviteEmail({
       to: employee.email,
@@ -148,7 +148,7 @@ export const getEmployee = asyncHandler(async (req, res) => {
 export const updateEmployee = asyncHandler(async (req, res) => {
   const employee = await findEmployee(req);
 
-  // The invite was sent to the old address, so it can't change until activation
+  // The invite went to the old address, so it can't change until activation
   if (employee.status === "invited" && req.body.email && req.body.email !== employee.email) {
     throw new AppError("Email can't be changed before the employee accepts the invitation", 400);
   }
@@ -177,10 +177,12 @@ export const resetEmployeePassword = asyncHandler(async (req, res) => {
   }
   employee.password = req.body.password;
   employee.mustChangePassword = true;
+  employee.passwordChangedAt = new Date(); // signs out their old sessions
   await employee.save();
   res.json({ success: true, message: "Password reset. Employee must change it at next login." });
 });
-// Only employees with no history can be deleted. Everyone else should be deactivated,
+
+// Only employees with no history can be deleted. Everyone else is deactivated,
 // so attendance and salary records stay correct.
 export const deleteEmployee = asyncHandler(async (req, res) => {
   const employee = await findEmployee(req);

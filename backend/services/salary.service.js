@@ -27,7 +27,8 @@ export const computeSalary = ({ user, workplace, month, attendance, leaves, over
 
   const attByDate = new Map(attendance.map((a) => [a.date, a]));
   const overrideByDate = new Map(overrides.map((o) => [o.date, o]));
-  const onLeave = (date) => leaves.some((l) => l.startDate <= date && l.endDate >= date);
+  // const onLeave = (date) => leaves.some((l) => l.startDate <= date && l.endDate >= date);
+    const leaveOn = (date) => leaves.find((l) => l.startDate <= date && l.endDate >= date);
 
   const days = [];
   let earnedDays = 0;
@@ -46,6 +47,7 @@ export const computeSalary = ({ user, workplace, month, attendance, leaves, over
     let overrideId;
 
     const override = overrideByDate.get(date);
+    const leave = leaveOn(date);
     const att = attByDate.get(date);
 
     if (override) {
@@ -55,10 +57,16 @@ export const computeSalary = ({ user, workplace, month, attendance, leaves, over
       overrideId = override._id;
     } else if (date > now.date) {
       status = "upcoming";
-    } else if (onLeave(date)) {
-      fraction = 0;
-      status = "leave_unpaid";
-      note = "Approved leave";
+    }  else if (leave) {
+      if (leave.paid) {
+        fraction = 1;
+        status = "leave_paid";
+        note = "Paid leave";
+      } else {
+        fraction = 0;
+        status = "leave_unpaid";
+        note = "Approved leave";
+      }
     } else if (att) {
       if (att.status === "rejected" || att.reviewStatus === "rejected") {
         fraction = 0;
