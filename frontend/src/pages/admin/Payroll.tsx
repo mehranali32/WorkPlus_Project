@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import toast from "react-hot-toast";
 import StatCard from "../../components/StatCard";
 import { payrollService } from "../../services/payrollService";
@@ -8,6 +8,9 @@ import { getErrorMessage } from "../../services/api";
 import { downloadCsv } from "../../utils/csv";
 import { money } from "../../utils/format";
 import type { PayrollRecord } from "../../types";
+
+
+
 
 // Default: last month (a month can only be closed after it ends)
 const lastMonth = () => {
@@ -17,8 +20,15 @@ const lastMonth = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+const thisMonth = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
 export default function Payroll() {
-  const [month, setMonth] = useState(lastMonth());
+  const [params, setParams] = useSearchParams();
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get("month") ?? "") ? (params.get("month") as string) : lastMonth();
+  const setMonth = (m: string) => setParams({ month: m }, { replace: true });
   const [records, setRecords] = useState<PayrollRecord[]>([]);
   const [totals, setTotals] = useState({ earned: 0, bonus: 0, deduction: 0, netPay: 0 });
   const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
@@ -100,9 +110,9 @@ export default function Payroll() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Payroll</h1>
         <div className="flex flex-wrap gap-3">
-          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="field w-auto" />
-          <button onClick={exportCsv} disabled={records.length === 0} className="btn-secondary">Export CSV</button>
-          <button onClick={close} disabled={closing} className="btn-primary">{closing ? "Closing..." : "Close month"}</button>
+                   <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="field w-auto" />
+          <button onClick={() => setMonth(lastMonth())} className="btn-secondary">Last month</button>
+          <button onClick={() => setMonth(thisMonth())} className="btn-secondary">This month</button>
         </div>
       </div>
 
